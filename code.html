@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Paper Engineering Canvas Mode</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "n8n-bg": "#121212",
+                        "n8n-panel": "#1a1a1a",
+                        "n8n-node": "#242424",
+                        "n8n-node-hover": "#2d2d2d",
+                        "n8n-primary": "#ff6d5a",
+                        "n8n-border": "#333333",
+                        "n8n-text-muted": "#888888",
+                        "n8n-port": "#777777",
+                    },
+                    fontFamily: {
+                        "sans": ["Inter", "sans-serif"],
+                        "mono": ["JetBrains Mono", "monospace"]
+                    }
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        :root {
+            --dot-color: rgba(255, 255, 255, 0.08);
+            --dot-size: 1px;
+            --dot-space: 24px;
+        }
+        .n8n-grid {
+            background-color: #121212;
+            background-image: radial-gradient(var(--dot-color) var(--dot-size), transparent 0);
+            background-size: var(--dot-space) var(--dot-space);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 10px;
+        }
+        .node-card {
+            @apply absolute bg-n8n-node border border-n8n-border rounded-xl shadow-lg transition-all duration-200 cursor-grab active:cursor-grabbing w-[260px];
+        }
+        .node-card:hover {
+            @apply border-n8n-text-muted shadow-[0_0_15px_rgba(255,255,255,0.05)];
+        }
+        .node-card.active {
+            @apply border-n8n-primary ring-1 ring-n8n-primary/50 shadow-[0_0_20px_rgba(255,109,90,0.15)];
+        }
+        .node-port {
+            @apply absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-n8n-port border-2 border-n8n-node rounded-full hover:bg-white hover:scale-125 transition-all z-10;
+        }
+        .node-port.input {
+            @apply -left-1.5;
+        }
+        .node-port.output {
+            @apply -right-1.5;
+        }
+        .connection-line {
+            fill: none;
+            stroke: #555;
+            stroke-width: 2px;
+            transition: stroke 0.2s;
+        }
+        .connection-line:hover {
+            stroke: #ff6d5a;
+            stroke-width: 3px;
+            cursor: pointer;
+        }
+        .connection-label {
+            fill: #888;
+            font-size: 10px;
+            font-family: 'Inter', sans-serif;
+            background: #121212;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+        .connection-group:hover .connection-label {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="n8n-grid font-sans text-slate-200 h-screen flex flex-col overflow-hidden select-none">
+<header class="h-14 flex items-center justify-between px-6 bg-n8n-panel border-b border-n8n-border z-50 shadow-sm relative">
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-2">
+<div class="bg-n8n-primary w-8 h-8 rounded-lg flex items-center justify-center shadow-md shadow-n8n-primary/20">
+<span class="material-symbols-outlined text-white text-xl">account_tree</span>
+</div>
+<h1 class="text-sm font-semibold tracking-tight">Paper Engineering</h1>
+</div>
+<div class="relative w-96">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-n8n-text-muted text-lg">search</span>
+<input class="w-full pl-10 pr-4 py-1.5 bg-[#222] border border-n8n-border rounded-md text-sm focus:outline-none focus:border-n8n-primary transition-colors placeholder-n8n-text-muted shadow-inner" placeholder="Search nodes or files..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex bg-[#222] rounded-full p-1 border border-n8n-border">
+<button class="px-3 py-1 text-xs font-semibold rounded-full bg-n8n-primary text-white shadow-sm">Canvas</button>
+<button class="px-3 py-1 text-xs font-semibold rounded-full text-n8n-text-muted hover:text-white transition-colors">List</button>
+</div>
+<div class="h-6 w-[1px] bg-n8n-border mx-1"></div>
+<button class="text-n8n-text-muted hover:text-white transition-colors p-1 rounded-md hover:bg-white/5">
+<span class="material-symbols-outlined text-[20px]">refresh</span>
+</button>
+<button class="text-n8n-text-muted hover:text-white transition-colors p-1 rounded-md hover:bg-white/5">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+<div class="w-8 h-8 rounded-full border border-n8n-border overflow-hidden ml-2">
+<img alt="User" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGi7c3piXrwcjt_IQwsKppitLN-vpWGcOh0v9fZXONBMsyCFGDICEcNWXut_-v5uRPYmNqAoS61wMck7Wvs8VeReAUobTk8x3kUe8a3bgWhow4WsGjsUFBv68q5cWD9f6dIDyFn27gqsUr1YFTWCREFynywH91VrdZ4PnG3ETvgsQUWEW64P1cC6POeBXtpqUmFNhd2qolN-VWe2rnTkwjOCdeW4sSOq3s41-g90JkrkRQRWeZyOTSn0Ch_6PnaTr2HjpFIZgqWI0"/>
+</div>
+</div>
+</header>
+<main class="flex-1 flex overflow-hidden relative w-full h-full">
+<div class="flex-1 relative overflow-hidden" id="canvas-area">
+<svg class="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-visible">
+<defs>
+<marker id="arrowhead" markerHeight="7" markerWidth="10" orient="auto" refX="9" refY="3.5">
+<polygon fill="#555" points="0 0, 10 3.5, 0 7"></polygon>
+</marker>
+<marker id="arrowhead-hover" markerHeight="7" markerWidth="10" orient="auto" refX="9" refY="3.5">
+<polygon fill="#ff6d5a" points="0 0, 10 3.5, 0 7"></polygon>
+</marker>
+</defs>
+<g class="connection-group pointer-events-auto">
+<path class="connection-line" d="M 380 180 C 480 180, 480 280, 580 280" marker-end="url(#arrowhead)"></path>
+<rect class="connection-label-bg opacity-0 transition-opacity duration-200 group-hover:opacity-100" fill="#1a1a1a" height="20" rx="4" stroke="#333" width="60" x="460" y="220"></rect>
+<text class="connection-label group-hover:opacity-100 pointer-events-none" fill="#aaa" font-size="10" text-anchor="middle" x="490" y="234">imports</text>
+</g>
+<g class="connection-group pointer-events-auto">
+<path class="connection-line" d="M 380 380 C 480 380, 480 300, 580 300" marker-end="url(#arrowhead)"></path>
+</g>
+<g class="connection-group pointer-events-auto">
+<path class="connection-line" d="M 840 280 C 900 280, 900 280, 960 280" marker-end="url(#arrowhead)"></path>
+<rect class="connection-label-bg opacity-0 transition-opacity duration-200 group-hover:opacity-100" fill="#1a1a1a" height="20" rx="4" stroke="#333" width="60" x="880" y="270"></rect>
+<text class="connection-label group-hover:opacity-100 pointer-events-none" fill="#aaa" font-size="10" text-anchor="middle" x="910" y="284">defined_in</text>
+</g>
+</svg>
+<div class="node-card pointer-events-auto" style="left: 120px; top: 140px;">
+<div class="node-port output"></div>
+<div class="p-3 flex items-start gap-3">
+<div class="w-10 h-10 bg-blue-500/10 border border-blue-500/20 rounded-lg flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-blue-500 text-xl">visibility</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between mb-0.5">
+<span class="text-xs font-bold text-n8n-text-muted uppercase tracking-wider">Type</span>
+<span class="px-1.5 py-0.5 bg-[#333] rounded text-[10px] text-n8n-text-muted font-mono">2 files</span>
+</div>
+<h3 class="text-sm font-semibold text-white truncate">Logic Layer</h3>
+<p class="text-[11px] text-n8n-text-muted truncate mt-0.5">Handling UI state &amp; Data</p>
+</div>
+</div>
+<div class="px-3 pb-3 pt-1">
+<div class="h-[1px] bg-n8n-border mb-2 w-full"></div>
+<div class="flex gap-1 flex-wrap">
+<span class="px-2 py-0.5 bg-blue-500/20 text-blue-400 text-[10px] rounded-md border border-blue-500/10">Data</span>
+<span class="px-2 py-0.5 bg-blue-500/20 text-blue-400 text-[10px] rounded-md border border-blue-500/10">UI</span>
+</div>
+</div>
+</div>
+<div class="node-card pointer-events-auto" style="left: 120px; top: 340px;">
+<div class="node-port output"></div>
+<div class="p-3 flex items-start gap-3">
+<div class="w-10 h-10 bg-purple-500/10 border border-purple-500/20 rounded-lg flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-purple-500 text-xl">fingerprint</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between mb-0.5">
+<span class="text-xs font-bold text-n8n-text-muted uppercase tracking-wider">Module</span>
+<span class="px-1.5 py-0.5 bg-[#333] rounded text-[10px] text-n8n-text-muted font-mono">5 files</span>
+</div>
+<h3 class="text-sm font-semibold text-white truncate">Auth System</h3>
+<p class="text-[11px] text-n8n-text-muted truncate mt-0.5">User authentication &amp; RBAC</p>
+</div>
+</div>
+<div class="px-3 pb-3 pt-1">
+<div class="h-[1px] bg-n8n-border mb-2 w-full"></div>
+<div class="flex gap-1 flex-wrap">
+<span class="px-2 py-0.5 bg-purple-500/20 text-purple-400 text-[10px] rounded-md border border-purple-500/10">User</span>
+<span class="px-2 py-0.5 bg-purple-500/20 text-purple-400 text-[10px] rounded-md border border-purple-500/10">Guard</span>
+</div>
+</div>
+</div>
+<div class="node-card active pointer-events-auto" style="left: 580px; top: 240px;">
+<div class="node-port input"></div>
+<div class="node-port output"></div>
+<div class="p-3 flex items-start gap-3">
+<div class="w-10 h-10 bg-amber-500/10 border border-amber-500/20 rounded-lg flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
+<span class="material-symbols-outlined text-amber-500 text-xl">bolt</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between mb-0.5">
+<span class="text-xs font-bold text-n8n-primary uppercase tracking-wider">Service</span>
+<span class="px-1.5 py-0.5 bg-n8n-primary/20 text-n8n-primary border border-n8n-primary/30 rounded text-[10px] font-mono">3 files</span>
+</div>
+<h3 class="text-sm font-semibold text-white truncate">Core Controller</h3>
+<p class="text-[11px] text-n8n-text-muted truncate mt-0.5">Orchestrates business logic</p>
+</div>
+</div>
+<div class="px-3 pb-3 pt-1">
+<div class="h-[1px] bg-n8n-border mb-2 w-full"></div>
+<div class="flex gap-1 flex-wrap">
+<span class="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-[10px] rounded-md border border-amber-500/10">Controller</span>
+<span class="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-[10px] rounded-md border border-amber-500/10">Provider</span>
+</div>
+</div>
+</div>
+<div class="node-card pointer-events-auto" style="left: 960px; top: 240px;">
+<div class="node-port input"></div>
+<div class="p-3 flex items-start gap-3">
+<div class="w-10 h-10 bg-emerald-500/10 border border-emerald-500/20 rounded-lg flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-emerald-500 text-xl">code</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between mb-0.5">
+<span class="text-xs font-bold text-n8n-text-muted uppercase tracking-wider">File</span>
+<span class="px-1.5 py-0.5 bg-[#333] rounded text-[10px] text-n8n-text-muted font-mono">TS</span>
+</div>
+<h3 class="text-sm font-semibold text-white truncate">login.ts</h3>
+<p class="text-[11px] text-n8n-text-muted truncate mt-0.5">src/auth/login.ts</p>
+</div>
+</div>
+<div class="px-3 pb-3 pt-1">
+<div class="h-[1px] bg-n8n-border mb-2 w-full"></div>
+<div class="text-[10px] text-n8n-text-muted">
+                    Last modified: 2h ago
+                 </div>
+</div>
+</div>
+<div class="absolute bottom-6 left-6 flex flex-col gap-2 z-40">
+<div class="flex bg-n8n-panel border border-n8n-border rounded-lg shadow-xl overflow-hidden p-1 gap-1">
+<button class="w-8 h-8 rounded hover:bg-white/10 flex items-center justify-center text-n8n-text-muted hover:text-white transition-all">
+<span class="material-symbols-outlined text-lg">add</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-white/10 flex items-center justify-center text-n8n-text-muted hover:text-white transition-all">
+<span class="material-symbols-outlined text-lg">remove</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-white/10 flex items-center justify-center text-n8n-text-muted hover:text-white transition-all">
+<span class="material-symbols-outlined text-lg">center_focus_strong</span>
+</button>
+</div>
+<button class="flex items-center gap-2 px-3 py-2 bg-n8n-panel border border-n8n-border rounded-lg shadow-xl text-n8n-text-muted hover:text-white hover:border-n8n-text-muted transition-all text-xs font-medium">
+<span class="material-symbols-outlined text-base">map</span>
+                Mini-map
+            </button>
+</div>
+</div>
+<aside class="w-[420px] bg-n8n-panel border-l border-n8n-border flex flex-col shadow-2xl z-40">
+<div class="h-14 flex items-center justify-between px-5 border-b border-n8n-border bg-[#222]">
+<div class="flex items-center gap-3">
+<span class="text-sm font-bold text-white tracking-wide">Node Inspector</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-n8n-border text-n8n-text-muted">ID: #8291</span>
+</div>
+<button class="p-1.5 hover:bg-white/10 rounded-md text-n8n-text-muted hover:text-white transition-colors">
+<span class="material-symbols-outlined text-lg">close</span>
+</button>
+</div>
+<div class="flex border-b border-n8n-border bg-[#1a1a1a] px-2 pt-2 gap-1">
+<button class="px-4 py-2 text-xs font-bold text-n8n-primary border-b-2 border-n8n-primary bg-white/5 rounded-t-md">Metadata</button>
+<button class="px-4 py-2 text-xs font-bold text-n8n-text-muted hover:text-white hover:bg-white/5 rounded-t-md transition-colors">Relations</button>
+<button class="px-4 py-2 text-xs font-bold text-n8n-text-muted hover:text-white hover:bg-white/5 rounded-t-md transition-colors">JSON</button>
+</div>
+<div class="flex-1 overflow-y-auto p-0 bg-[#161616] custom-scrollbar">
+<div class="p-5 border-b border-n8n-border/50">
+<div class="flex items-center gap-4 mb-6">
+<div class="w-14 h-14 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-center justify-center shadow-lg shadow-amber-900/20">
+<span class="material-symbols-outlined text-amber-500 text-3xl">bolt</span>
+</div>
+<div>
+<h2 class="text-lg font-bold text-white">Core Controller</h2>
+<div class="flex items-center gap-2 mt-1">
+<span class="text-xs font-mono text-amber-500">Service</span>
+<span class="w-1 h-1 bg-n8n-text-muted rounded-full"></span>
+<span class="text-xs text-n8n-text-muted">3 associated files</span>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<div>
+<label class="text-[10px] uppercase font-bold text-n8n-text-muted tracking-wider mb-2 block">Description</label>
+<p class="text-sm text-slate-300 leading-relaxed">Main logic controller for the application core. Handles orchestration between Auth and Database services.</p>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-[#1f1f1f] border border-n8n-border rounded-lg p-3">
+<span class="text-[10px] text-n8n-text-muted block mb-1">Status</span>
+<div class="flex items-center gap-1.5 text-emerald-400 text-xs font-medium">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+                                Active
+                            </div>
+</div>
+<div class="bg-[#1f1f1f] border border-n8n-border rounded-lg p-3">
+<span class="text-[10px] text-n8n-text-muted block mb-1">Complexity</span>
+<div class="flex items-center gap-1.5 text-amber-400 text-xs font-medium">
+<span class="material-symbols-outlined text-sm">warning</span>
+                                High
+                            </div>
+</div>
+</div>
+</div>
+</div>
+<div class="p-5">
+<div class="flex items-center justify-between mb-3">
+<label class="text-[10px] uppercase font-bold text-n8n-text-muted tracking-wider">Source Files</label>
+<button class="text-xs text-n8n-primary hover:underline">Expand All</button>
+</div>
+<div class="space-y-2">
+<div class="group flex items-center justify-between p-2.5 bg-[#1f1f1f] hover:bg-[#252525] border border-n8n-border rounded-lg cursor-pointer transition-all">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 bg-blue-500/10 rounded flex items-center justify-center text-blue-400">
+<span class="material-symbols-outlined text-lg">description</span>
+</div>
+<div class="flex flex-col">
+<span class="text-xs font-medium text-slate-200 group-hover:text-white">auth.controller.ts</span>
+<span class="text-[10px] text-n8n-text-muted">src/modules/auth/</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-n8n-text-muted group-hover:text-white text-lg">chevron_right</span>
+</div>
+<div class="group flex items-center justify-between p-2.5 bg-[#1f1f1f] hover:bg-[#252525] border border-n8n-border rounded-lg cursor-pointer transition-all">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 bg-blue-500/10 rounded flex items-center justify-center text-blue-400">
+<span class="material-symbols-outlined text-lg">description</span>
+</div>
+<div class="flex flex-col">
+<span class="text-xs font-medium text-slate-200 group-hover:text-white">auth.service.ts</span>
+<span class="text-[10px] text-n8n-text-muted">src/modules/auth/</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-n8n-text-muted group-hover:text-white text-lg">chevron_right</span>
+</div>
+</div>
+</div>
+<div class="px-5 pb-5">
+<label class="text-[10px] uppercase font-bold text-n8n-text-muted tracking-wider block mb-3">Dependencies</label>
+<div class="flex gap-2">
+<span class="px-2 py-1 bg-[#1f1f1f] border border-n8n-border rounded text-[10px] text-slate-400">@nestjs/common</span>
+<span class="px-2 py-1 bg-[#1f1f1f] border border-n8n-border rounded text-[10px] text-slate-400">typeorm</span>
+<span class="px-2 py-1 bg-[#1f1f1f] border border-n8n-border rounded text-[10px] text-slate-400">+4 more</span>
+</div>
+</div>
+</div>
+<div class="p-4 border-t border-n8n-border bg-[#222]">
+<div class="flex gap-3">
+<button class="flex-1 py-2.5 bg-n8n-primary hover:bg-n8n-primary/90 text-white rounded-lg text-sm font-bold shadow-lg shadow-n8n-primary/20 transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-lg">code</span>
+                    Open File
+                </button>
+<button class="px-4 py-2.5 bg-[#1a1a1a] hover:bg-[#252525] text-white rounded-lg text-sm font-bold border border-n8n-border transition-all flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">folder_open</span>
+                    Reveal
+                </button>
+</div>
+</div>
+</aside>
+</main>
+<footer class="h-8 flex items-center justify-between px-4 bg-n8n-panel border-t border-n8n-border text-[10px] text-n8n-text-muted font-medium z-50">
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span>System Operational</span>
+</div>
+<div class="h-3 w-[1px] bg-n8n-border"></div>
+<span>Canvas: 100% Zoom</span>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px]">terminal</span>
+<span>Workspace: <span class="text-white font-bold">paper_core_api</span></span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">account_tree</span>
+<span class="text-white">main</span>
+</div>
+</div>
+</footer>
+
+</body></html>

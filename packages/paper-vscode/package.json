@@ -1,0 +1,88 @@
+{
+  "name": "paper-vscode",
+  "displayName": "Paper Engineering",
+  "version": "0.1.0",
+  "publisher": "paper-engineering",
+  "license": "MIT",
+  "icon": "resources/icon.png",
+  "keywords": [
+    "workspace",
+    "architecture",
+    "graph",
+    "navigation"
+  ],
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "description": "VS Code extension package for Paper Engineering",
+  "repository": {
+    "type": "git",
+    "url": "https://example.com/paper-engineering.git"
+  },
+  "homepage": "https://example.com/paper-engineering",
+  "bugs": {
+    "url": "https://example.com/paper-engineering/issues"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "main": "out/extension.js",
+  "files": [
+    "out/**",
+    "media/**",
+    "resources/**",
+    "README.md",
+    "package.json"
+  ],
+  "activationEvents": [
+    "onCommand:paper.openBoard"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "paper.openBoard",
+        "title": "Open Board",
+        "category": "Paper Engineering"
+      }
+    ],
+    "configuration": {
+      "title": "Paper Engineering",
+      "properties": {
+        "paper.excludeGlobs": {
+          "type": "array",
+          "default": [
+            "**/node_modules/**",
+            "**/.git/**",
+            "**/dist/**",
+            "**/build/**"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Glob patterns excluded from workspace listing and indexing."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "npm run build:webview && tsc -p tsconfig.json",
+    "clean": "rm -rf out",
+    "test": "node -e \"console.log('No tests for paper-vscode yet')\"",
+    "build:webview": "vite build --config webview-ui/vite.config.ts",
+    "dev:webview": "vite --config webview-ui/vite.config.ts"
+  },
+  "dependencies": {
+    "@paper/paper-core": "file:../paper-core",
+    "@monaco-editor/react": "^4.7.0",
+    "monaco-editor": "^0.53.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

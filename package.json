@@ -1,0 +1,20 @@
+{
+  "name": "paper-engineering",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build:core && npm run build:vscode",
+    "build:core": "npm run build --workspace @paper/paper-core",
+    "build:vscode": "npm run build --workspace paper-vscode",
+    "test": "npm run test --workspace @paper/paper-core",
+    "clean": "npm run clean --workspace paper-vscode --if-present && npm run clean --workspace @paper/paper-core --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/vscode": "^1.105.0",
+    "typescript": "^5.9.3"
+  }
+}

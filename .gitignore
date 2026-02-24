@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+packages/paper-core/dist/
+packages/paper-vscode/out/
+packages/paper-vscode/media/
+
+# Packaged artifacts
+*.vsix
+
+# macOS
+.DS_Store
